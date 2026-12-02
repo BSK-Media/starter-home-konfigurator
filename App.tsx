@@ -71,7 +71,13 @@ useEffect(() => {
   
   // Modals State
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isCreditOpen, setIsCreditOpen] = useState(false);
+  // Przewinięcie do kalkulatora kredytu (ostatnia pozycja konfiguratora)
+  const scrollToCredit = () => {
+    const el = document.getElementById('rata-kredytu');
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 100;
+    window.scrollTo({ top, behavior: 'smooth' });
+  };
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isSending, setIsSending] = useState(false);
   
@@ -561,6 +567,11 @@ useEffect(() => {
                     />
                     </div>
                 ))}
+
+                {/* Rata kredytu – ostatnia pozycja, zawsze widoczna */}
+                <div id="rata-kredytu" className="border-t border-dashed border-gray-200 pt-12">
+                    <CreditSpaceCalculator price={totalPrice} houseId={selectedHouse.id} />
+                </div>
                 </div>
             </div>
 
@@ -627,6 +638,10 @@ useEffect(() => {
                                 <span className="block text-[10px] text-gray-400 font-normal text-right uppercase mt-1">brutto</span>
                             </span>
                         </div>
+                        <button type="button" onClick={scrollToCredit} className="mt-4 w-full flex justify-between items-center bg-[#f7faf3] border border-[#e2e8da] px-3 py-2 text-left hover:border-[#729c36] transition-colors">
+                            <span className="text-xs font-bold uppercase tracking-widest text-gray-500">Rata od</span>
+                            <span className="text-base font-extrabold text-[#5d822b]">{installmentLabel} zł<span className="text-xs font-semibold text-gray-500">/mc</span></span>
+                        </button>
                     </div>
                     </div>
                 </div>
@@ -641,9 +656,6 @@ useEffect(() => {
       <SiteFooter />
 
       <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-4px_30px_rgba(0,0,0,0.08)] z-40">
-        {selectedHouse && (
-          <CreditSpaceCalculator price={totalPrice} houseId={selectedHouse.id} open={isCreditOpen} onClose={() => setIsCreditOpen(false)} />
-        )}
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between px-4 sm:px-6 lg:px-8 py-4 gap-4">
           
           <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-10 w-full md:w-auto">
@@ -657,8 +669,8 @@ useEffect(() => {
              </div>
 
              {/* Loan Calculator - mobile */}
-             <button type="button" onClick={() => setIsCreditOpen(o => !o)} className="sm:hidden w-full border border-[#729c36] text-[#729c36] text-xs uppercase tracking-widest font-bold py-2">
-                {isCreditOpen ? "Ukryj oferty kredytu ↓" : `Sprawdź ratę kredytu · od ${installmentLabel} zł/mc ↑`}
+             <button type="button" onClick={scrollToCredit} className="sm:hidden w-full border border-[#729c36] text-[#729c36] text-xs uppercase tracking-widest font-bold py-2">
+                {`Rata od ${installmentLabel} zł/mc · oferty banków ↓`}
              </button>
 
              {/* Loan Calculator */}
@@ -672,15 +684,15 @@ useEffect(() => {
                         <p className="font-bold mb-1">Najniższa rata wg Credit Space</p>
                         <p className="opacity-80">Wkład własny: 15%, okres: 35 lat</p>
                         <p className="opacity-80">Aktualne oferty banków dla Twojej konfiguracji</p>
-                        <p className="mt-2 text-[10px] opacity-60 border-t border-gray-700 pt-2">Inny wkład lub okres sprawdzisz w „Ofertach banków”. Wyliczenie informacyjne, nie oferta banku.</p>
+                        <p className="mt-2 text-[10px] opacity-60 border-t border-gray-700 pt-2">Inny wkład lub okres sprawdzisz w kalkulatorze na końcu konfiguratora. Wyliczenie informacyjne, nie oferta banku.</p>
                         <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-gray-900"></div>
                     </div>
                 </div>
                 <div className="text-xl font-bold text-gray-700 leading-none mt-1">
                     {installmentLabel} <span className="text-xs text-gray-400 font-normal">PLN / mc</span>
                 </div>
-                <button type="button" onClick={() => setIsCreditOpen(o => !o)} className="text-[10px] uppercase tracking-widest font-bold text-[#729c36] hover:text-[#5d822b] mt-1">
-                    {isCreditOpen ? "Ukryj oferty ↓" : "Oferty banków ↑"}
+                <button type="button" onClick={scrollToCredit} className="text-[10px] uppercase tracking-widest font-bold text-[#729c36] hover:text-[#5d822b] mt-1">
+                    Oferty banków ↓
                 </button>
              </div>
           </div>
