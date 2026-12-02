@@ -8,6 +8,7 @@ import SiteHeader from './components/SiteHeader';
 import SiteFooter from './components/SiteFooter';
 import InvestmentCostTable from "./components/InvestmentCostTable";
 import CreditSpaceCalculator from "./components/CreditSpaceCalculator";
+import { buildModelMeta, buildListMeta } from './seo';
 import { 
   Receipt, 
   CheckCircle2, 
@@ -71,6 +72,21 @@ useEffect(() => {
   
   // Modals State
   const [isFormOpen, setIsFormOpen] = useState(false);
+  // Meta dane (tytuł, opis, canonical) aktualizowane przy zmianie modelu – liczone z danych domu (seo.ts)
+  useEffect(() => {
+    const meta = selectedHouse ? buildModelMeta(selectedHouse) : buildListMeta(HOUSES);
+    document.title = meta.title;
+    const setTag = (selector: string, create: () => HTMLElement, attr: string, value: string) => {
+      let el = document.head.querySelector(selector) as HTMLElement | null;
+      if (!el) { el = create(); document.head.appendChild(el); }
+      el.setAttribute(attr, value);
+    };
+    setTag('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' }), 'content', meta.description);
+    setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', meta.url);
+    setTag('meta[property="og:title"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:title'); return m; }, 'content', meta.title);
+    setTag('meta[property="og:description"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:description'); return m; }, 'content', meta.description);
+  }, [selectedHouse]);
+
   // Przewinięcie do kalkulatora kredytu (ostatnia pozycja konfiguratora)
   const scrollToCredit = () => {
     const el = document.getElementById('rata-kredytu');
