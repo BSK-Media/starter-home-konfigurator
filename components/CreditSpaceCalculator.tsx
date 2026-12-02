@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Landmark, X } from 'lucide-react';
+import { Landmark } from 'lucide-react';
 
 // Dane partnera Credit Space (i tak są widoczne w adresie iframe na stronie).
 const CREDITSPACE_LOGIN = 'starterhome';
@@ -8,11 +8,10 @@ const CREDITSPACE_PASSWORD = '9EZ3zEsQ';
 interface Props {
   price: number;   // aktualna cena całkowita z konfiguratora (zł brutto)
   houseId: string; // unikalny identyfikator wtyczki
-  open: boolean;   // czy panel nad dolnym paskiem jest rozwinięty
-  onClose: () => void;
 }
 
-const CreditSpaceCalculator: React.FC<Props> = ({ price, houseId, open, onClose }) => {
+// Kalkulator Credit Space jako ostatnia pozycja konfiguratora – zawsze widoczny, bez rozwijania.
+const CreditSpaceCalculator: React.FC<Props> = ({ price, houseId }) => {
   // Opóźnienie, żeby iframe nie przeładowywał się przy każdym kliknięciu opcji
   const [debouncedPrice, setDebouncedPrice] = useState(price);
 
@@ -21,8 +20,7 @@ const CreditSpaceCalculator: React.FC<Props> = ({ price, houseId, open, onClose 
     return () => clearTimeout(t);
   }, [price]);
 
-  const configured = !CREDITSPACE_LOGIN.startsWith('TUTAJ_') && !CREDITSPACE_PASSWORD.startsWith('TUTAJ_');
-  if (!open || !configured || debouncedPrice <= 0) return null;
+  if (debouncedPrice <= 0) return null;
 
   const params = new URLSearchParams({
     u: CREDITSPACE_LOGIN,
@@ -35,29 +33,27 @@ const CreditSpaceCalculator: React.FC<Props> = ({ price, houseId, open, onClose 
   });
 
   return (
-    <section className="bg-white border-b border-gray-200 max-h-[70vh] overflow-y-auto">
-      <div className="max-w-7xl mx-auto">
-        <div className="bg-[#f7faf3] px-4 sm:px-6 lg:px-8 py-4 border-b border-[#e2e8da] flex items-center gap-3">
-          <div className="bg-white p-2 border border-[#e2e8da]">
-            <Landmark className="w-5 h-5 text-[#729c36]" />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-bold uppercase tracking-wide text-sm text-gray-900">Sprawdź ratę kredytu</h2>
-            <p className="text-xs text-gray-500">Aktualne oferty banków dla Twojej konfiguracji</p>
-          </div>
-          <button onClick={onClose} aria-label="Zamknij" className="p-2 text-gray-400 hover:text-gray-700">
-            <X className="w-5 h-5" />
-          </button>
+    <div className="bg-white">
+      <div className="flex items-start gap-4">
+        <div className="p-3 bg-gray-50 text-[#729c36] border border-gray-100 shrink-0">
+          <Landmark className="w-6 h-6" />
         </div>
-        <div className="p-4 md:p-6">
-          <iframe
-            title="Kalkulator kredytu Credit Space"
-            src={`https://www.creditspace.pl/plugin/plugin.php?${params.toString()}`}
-            style={{ border: 0, width: '100%', height: 420 }}
-          />
+        <div className="flex-1 pt-1">
+          <h3 className="text-base sm:text-lg font-bold text-gray-900 uppercase tracking-wide">Rata kredytu</h3>
+          <div className="mt-2 text-xs sm:text-sm text-gray-500 bg-gray-50 p-2 border-l-2 border-[#729c36] inline-block">
+            Aktualne oferty banków dla Twojej konfiguracji. Przesuń suwaki, żeby zmienić wkład własny i okres kredytowania.
+          </div>
         </div>
       </div>
-    </section>
+      <div className="mt-6 -mx-2 sm:mx-0">
+        <iframe
+          title="Kalkulator kredytu Credit Space"
+          src={`https://www.creditspace.pl/plugin/plugin.php?${params.toString()}`}
+          style={{ border: 0, width: '100%', height: 420 }}
+          loading="lazy"
+        />
+      </div>
+    </div>
   );
 };
 
