@@ -14,50 +14,80 @@ function liczba(txt) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+// Minimalna rata dla jednej ceny (albo null)
+async function pobierz(cena) {
+  const body = new URLSearchParams({
+    u: LOGIN,
+    p: PASSWORD,
+    co: 'house',
+    c: String(cena),
+    t: String(OKRES_LAT),
+    l: String(LTV),
+    id: 'konfigurator',
+  });
+  const r = await fetch('https://www.creditspace.pl/plugin/ajax.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+    body,
+  });
+  const html = await r.text();
+  // odpowiedź to fragment JS: $("div#hipoplugin_x #minRate").html("1.325,63&nbsp;zł")
+  const pole = (nazwa) => {
+    const m = html.match(new RegExp('#' + nazwa + '"\\)\\.html\\("([^"]*)"\\)'));
+    return m ? m[1] : null;
+  };
+  return {
+    rata: liczba(pole('minRate')),
+    rataMax: liczba(pole('maxRate')),
+    oferty: Number(pole('amountOffers')) || null,
+  };
+}
+
+const poprawna = (c) => Number.isFinite(c) && c >= 10000 && c <= 5000000;
+
+// GET /api/rata?c=199692            -> { cena, rata, rataMax, oferty, ... }
+// GET /api/rata?c=177876,199692,... -> { raty: { "177876": 785.4, "199692": 882.47 } }
 export default async function handler(req, res) {
-  const cena = Math.round(Number(req.query.c));
-  if (!Number.isFinite(cena) || cena < 10000 || cena > 5000000) {
+  const ceny = String(req.query.c || '')
+    .split(',')
+    .map((x) => Math.round(Number(x)))
+    .filter(poprawna);
+  const lista = [...new Set(ceny)].slice(0, 20);
+
+  if (!lista.length) {
     res.status(400).json({ error: 'Nieprawidłowa cena' });
     return;
   }
 
   try {
-    const body = new URLSearchParams({
-      u: LOGIN,
-      p: PASSWORD,
-      co: 'house',
-      c: String(cena),
-      t: String(OKRES_LAT),
-      l: String(LTV),
-      id: 'konfigurator',
-    });
-
-    const r = await fetch('https://www.creditspace.pl/plugin/ajax.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-      body,
-    });
-    const html = await r.text();
-
-    // odpowiedź to fragment JS: $("div#hipoplugin_x #minRate").html("1.325,63&nbsp;zł")
-    const pole = (nazwa) => {
-      const m = html.match(new RegExp('#' + nazwa + '"\\)\\.html\\("([^"]*)"\\)'));
-      return m ? m[1] : null;
-    };
-
-    const rata = liczba(pole('minRate'));
-    if (!rata) {
-      res.status(502).json({ error: 'Brak danych z Credit Space' });
+    // kilka cen naraz (lista modeli)
+    if (String(req.query.c).includes(',')) {
+      const wyniki = await Promise.all(lista.map((c) => pobierz(c).catch(() => null)));
+      const raty = {};
+      lista.forEach((c, i) => { if (wyniki[i] && wyniki[i].rata) raty[c] = wyniki[i].rata; });
+      if (!Object.keys(raty).length) {
+        res.status(502).json({ error: 'Brak danych z Credit Space' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'public, s-maxage=43200, stale-while-revalidate=86400');
+      res.status(200).json({ raty, okresLat: OKRES_LAT, wkladProcent: 100 - LTV });
       return;
     }
 
+    // jedna cena (pasek w konfiguratorze)
+    const cena = lista[0];
+    const w = await pobierz(cena);
+    if (!w.rata) {
+      res.status(502).json({ error: 'Brak danych z Credit Space' });
+      return;
+    }
     // cache na Vercelu: 12 h, potem odświeżenie w tle
     res.setHeader('Cache-Control', 'public, s-maxage=43200, stale-while-revalidate=86400');
     res.status(200).json({
       cena,
-      rata,                                  // minimalna rata (zł)
-      rataMax: liczba(pole('maxRate')),
-      oferty: Number(pole('amountOffers')) || null,
+      rata: w.rata,            // minimalna rata (zł)
+      rataMax: w.rataMax,
+      oferty: w.oferty,
       okresLat: OKRES_LAT,
       wkladProcent: 100 - LTV,
     });
