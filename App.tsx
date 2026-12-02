@@ -217,6 +217,23 @@ useEffect(() => {
 
   const installmentLabel = monthlyInstallment ? monthlyInstallment.toLocaleString('pl-PL') : '…';
 
+  // Raty "od" dla kart na liście modeli (te same założenia: 15% wkładu, 35 lat, minimalna rata)
+  const [modelRates, setModelRates] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const ceny = Array.from(new Set(HOUSES.map(h => Math.round(h.basePrice)).filter(c => c > 0)));
+    if (!ceny.length) return;
+    fetch(`/api/rata?c=${ceny.join(',')}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (d && d.raty) setModelRates(d.raty); })
+      .catch(() => {});
+  }, []);
+
+  const rateFor = (price: number) => {
+    const r = modelRates[String(Math.round(price))];
+    return r ? Math.ceil(r).toLocaleString('pl-PL') : null;
+  };
+
   const validateForm = () => {
     const errors = {
         name: !formData.name.trim(),
@@ -307,6 +324,12 @@ useEffect(() => {
                                 alt={house.name}
                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
+                            {rateFor(house.basePrice) && (
+                                <div className="absolute right-3 bottom-3 bg-[#729c36] text-white px-3 pt-2 pb-[7px] shadow-[0_6px_18px_rgba(0,0,0,0.25)] flex flex-col items-end leading-none transition-transform duration-300 group-hover:scale-105 pointer-events-none">
+                                    <span className="text-[9px] font-bold uppercase tracking-[0.12em] opacity-90 mb-1">Rata od</span>
+                                    <span className="text-xl font-extrabold">{rateFor(house.basePrice)}&nbsp;zł<span className="text-xs font-semibold ml-0.5">/mc*</span></span>
+                                </div>
+                            )}
                         </div>
                         <div className="p-6 flex-1 flex flex-col">
                             <h3 className="text-xl font-bold text-gray-900 mb-2">{house.name}</h3>
@@ -332,9 +355,16 @@ useEffect(() => {
                             )}
 
                             <div className="mt-auto pt-4 border-t border-gray-100 flex items-center justify-between">
-                                <span className="text-sm font-bold text-gray-500">
-                                    {house.basePrice > 0 ? `od ${formatPrice(house.basePrice)} zł` : 'Wycena indyw.'}
-                                </span>
+                                <div className="flex flex-col items-start">
+                                    <span className="text-sm font-bold text-gray-500">
+                                        {house.basePrice > 0 ? `od ${formatPrice(house.basePrice)} zł` : 'Wycena indyw.'}
+                                    </span>
+                                    {rateFor(house.basePrice) && (
+                                        <span className="mt-2 inline-flex items-baseline gap-1 px-2.5 py-1 bg-[#eef4e4] border border-[#d5e4bd] rounded-full text-[13px] font-medium text-[#4d6b22] whitespace-nowrap">
+                                            rata od <strong className="text-[15px] font-extrabold text-[#5d822b]">{rateFor(house.basePrice)}&nbsp;zł</strong>/mies.<sup>*</sup>
+                                        </span>
+                                    )}
+                                </div>
                                 <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-[#729c36] transition-colors">
                                     <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-white" />
                                 </div>
@@ -343,6 +373,12 @@ useEffect(() => {
                     </div>
                 ))}
             </div>
+
+            {Object.keys(modelRates).length > 0 && (
+                <p className="mt-10 text-xs leading-relaxed text-gray-400">
+                    * Najniższa rata spośród ofert banków według porównywarki Credit Space, przy wkładzie własnym 15% i okresie kredytowania 35 lat, liczona od ceny wyjściowej modelu. Ma charakter informacyjny i nie stanowi oferty w rozumieniu Kodeksu cywilnego. Ostateczne warunki ustala bank po ocenie zdolności kredytowej.
+                </p>
+            )}
          </main>
 
         <SiteFooter />
