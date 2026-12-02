@@ -29,6 +29,11 @@ import {
   Search,
   Phone
 } from 'lucide-react';
+// Naklejki na zdjęciach w liście modeli (tak samo jak na starterhome.pl/dostepne-modele)
+const HOUSE_BADGES: Record<string, string> = {
+  balance_house: 'Numer 1 wśród klientów',
+};
+
 const getHouseFromUrl = (): House | null => {
   const modelId = new URLSearchParams(window.location.search).get('model');
   return HOUSES.find((house) => house.id === modelId) ?? null;
@@ -324,6 +329,12 @@ useEffect(() => {
                                 alt={house.name}
                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
+                            {HOUSE_BADGES[house.id] && (
+                                <div className="absolute left-3.5 top-3.5 z-[5] inline-flex items-center gap-1.5 px-3 py-[7px] bg-[#729c36] text-white text-[11px] font-bold leading-none uppercase tracking-[0.08em] whitespace-nowrap shadow-[0_4px_14px_rgba(0,0,0,0.18)] pointer-events-none">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" className="w-3 h-3 fill-current"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z"/></svg>
+                                    {HOUSE_BADGES[house.id]}
+                                </div>
+                            )}
                             {rateFor(house.basePrice) && (
                                 <div className="absolute right-3 bottom-3 bg-[#729c36] text-white px-3 pt-2 pb-[7px] shadow-[0_6px_18px_rgba(0,0,0,0.25)] flex flex-col items-end leading-none transition-transform duration-300 group-hover:scale-105 pointer-events-none">
                                     <span className="text-[9px] font-bold uppercase tracking-[0.12em] opacity-90 mb-1">Rata od</span>
