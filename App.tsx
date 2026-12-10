@@ -226,7 +226,7 @@ useEffect(() => {
     return items;
   }, [selection, configData]);
 
-  // Rata od: minimalna rata z Credit Space (15% wkładu, 35 lat) dla aktualnej ceny konfiguracji.
+  // Rata od: minimalna rata z Credit Space (kredyt na budowę domu, 15% wkładu, 35 lat) dla aktualnej ceny konfiguracji.
   // Te same założenia co "rata od" na stronie starterhome.pl/dostepne-modele. Liczy /api/rata.
   const [monthlyInstallment, setMonthlyInstallment] = useState<number | null>(null);
 
@@ -409,7 +409,7 @@ useEffect(() => {
 
             {Object.keys(modelRates).length > 0 && (
                 <p className="mt-10 text-xs leading-relaxed text-gray-400">
-                    * Najniższa rata spośród ofert banków według porównywarki Credit Space, przy wkładzie własnym 15% i okresie kredytowania 35 lat, liczona od ceny wyjściowej modelu. Ma charakter informacyjny i nie stanowi oferty w rozumieniu Kodeksu cywilnego. Ostateczne warunki ustala bank po ocenie zdolności kredytowej.
+                    * Najniższa rata kredytu na budowę domu spośród ofert banków według porównywarki Credit Space, przy wkładzie własnym 15% i okresie kredytowania 35 lat, liczona od ceny wyjściowej modelu. Ma charakter informacyjny i nie stanowi oferty w rozumieniu Kodeksu cywilnego. Ostateczne warunki ustala bank po ocenie zdolności kredytowej.
                 </p>
             )}
          </main>
@@ -698,6 +698,7 @@ useEffect(() => {
                     {/* Tooltip */}
                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 p-4 bg-gray-900 text-white text-xs text-center hidden group-hover:block z-50 shadow-xl">
                         <p className="font-bold mb-1">Najniższa rata wg Credit Space</p>
+                        <p className="opacity-80">Kredyt na budowę domu</p>
                         <p className="opacity-80">Wkład własny: 15%, okres: 35 lat</p>
                         <p className="opacity-80">Aktualne oferty banków dla Twojej konfiguracji</p>
                         <p className="mt-2 text-[10px] opacity-60 border-t border-gray-700 pt-2">Inny wkład lub okres sprawdzisz w kalkulatorze na końcu konfiguratora. Wyliczenie informacyjne, nie oferta banku.</p>
